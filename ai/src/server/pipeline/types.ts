@@ -1,0 +1,45 @@
+export type Mode = "hashtag" | "script";
+
+export interface GenerateInput {
+  mode: Mode;
+  text: string;
+}
+
+export interface Word {
+  text: string;
+  start: number; // seconds
+  end: number; // seconds
+}
+
+export interface ScrapedReel {
+  caption: string;
+  views: number;
+}
+
+export interface ReelResult {
+  id: string;
+  url: string;
+}
+
+export type ProgressStep =
+  | "scraping"
+  | "writing-script"
+  | "generating-voice"
+  | "fetching-background"
+  | "rendering"
+  | "done";
+
+export type SseEvent =
+  | { type: "progress"; step: ProgressStep; label: string }
+  | { type: "done"; url: string }
+  | { type: "error"; step: string; error: string };
+
+export type Emit = (e: SseEvent) => void;
+
+export interface PipelineDeps {
+  scrape(hashtag: string): Promise<ScrapedReel[]>;
+  generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
+  synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
+  getBackground(outDir: string): Promise<string>;
+  render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<ReelResult>;
+}
