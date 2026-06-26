@@ -1,0 +1,39 @@
+import crypto from "node:crypto";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { normalizeHashtag, validateScript } from "../validate";
+import type { Emit, GenerateInput, PipelineDeps, ReelResult } from "./types";
+
+export async function generateReel(
+  input: GenerateInput,
+  deps: PipelineDeps,
+  emit: Emit,
+  outputDir: string,
+): Promise<ReelResult> {
+  const id = crypto.randomUUID();
+  const outDir = path.join(outputDir, id);
+  await fsp.mkdir(outDir, { recursive: true });
+
+  let script: string;
+  if (input.mode === "hashtag") {
+    const hashtag = normalizeHashtag(input.text);
+    emit({ type: "progress", step: "scraping", label: `Scraping top reels for #${hashtag}…` });
+    const reels = await deps.scrape(hashtag);
+    emit({ type: "progress", step: "writing-script", label: "Writing the script with Claude…" });
+    script = await deps.generateScript({ topic: hashtag, trendContext: reels.map((r) => r.caption) });
+  } else {
+    script = validateScript(input.text);
+  }
+
+  emit({ type: "progress", step: "generating-voice", label: "Generating the Indian voiceover…" });
+  const { mp3Path, words } = await deps.synthesizeVoice(script, outDir);
+
+  emit({ type: "progress", step: "fetching-background", label: "Fetching a background clip…" });
+  const bgPath = await deps.getBackground(outDir);
+
+  emit({ type: "progress", step: "rendering", label: "Rendering the video…" });
+  const result = await deps.render({ id, outDir, bgPath, voicePath: mp3Path, words });
+
+  emit({ type: "done", url: result.url });
+  return result;
+}

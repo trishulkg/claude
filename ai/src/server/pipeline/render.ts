@@ -1,0 +1,22 @@
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { buildSrt } from "../captions";
+import { buildRenderArgs, probeDurationSec, runFfmpeg } from "../ffmpeg";
+import type { ReelResult, Word } from "./types";
+
+export async function renderReel(input: {
+  id: string;
+  outDir: string;
+  bgPath: string;
+  voicePath: string;
+  words: Word[];
+}): Promise<ReelResult> {
+  const srtPath = path.join(input.outDir, "captions.srt");
+  await fsp.writeFile(srtPath, buildSrt(input.words), "utf8");
+  const durationSec = await probeDurationSec(input.voicePath);
+  const outPath = path.join(input.outDir, "reel.mp4");
+  await runFfmpeg(
+    buildRenderArgs({ bgPath: input.bgPath, voicePath: input.voicePath, srtPath, durationSec, outPath }),
+  );
+  return { id: input.id, url: `/output/${input.id}/reel.mp4` };
+}

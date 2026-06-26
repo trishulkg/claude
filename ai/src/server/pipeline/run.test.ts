@@ -1,0 +1,62 @@
+import { describe, it, expect, afterAll } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { generateReel } from "./run";
+import type { PipelineDeps, SseEvent } from "./types";
+
+const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "reels-"));
+afterAll(() => fs.rmSync(outRoot, { recursive: true, force: true }));
+
+function fakeDeps(calls: string[]): PipelineDeps {
+  return {
+    async scrape() {
+      calls.push("scrape");
+      return [{ caption: "trend", views: 1 }];
+    },
+    async generateScript() {
+      calls.push("script");
+      return "generated script";
+    },
+    async synthesizeVoice() {
+      calls.push("tts");
+      return { mp3Path: "voice.mp3", words: [{ text: "hi", start: 0, end: 1 }] };
+    },
+    async getBackground() {
+      calls.push("bg");
+      return "bg.mp4";
+    },
+    async render({ id }) {
+      calls.push("render");
+      return { id, url: `/output/${id}/reel.mp4` };
+    },
+  };
+}
+
+describe("generateReel", () => {
+  it("hashtag mode runs all steps in order and emits done", async () => {
+    const calls: string[] = [];
+    const events: SseEvent[] = [];
+    const result = await generateReel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+
+    expect(calls).toEqual(["scrape", "script", "tts", "bg", "render"]);
+    expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
+      "scraping",
+      "writing-script",
+      "generating-voice",
+      "fetching-background",
+      "rendering",
+      "done",
+    ]);
+    expect(result.url).toContain("/reel.mp4");
+  });
+
+  it("script mode skips scrape and script generation", async () => {
+    const calls: string[] = [];
+    const events: SseEvent[] = [];
+    await generateReel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+
+    expect(calls).toEqual(["tts", "bg", "render"]);
+    expect(events[0]).toMatchObject({ type: "progress", step: "generating-voice" });
+  });
+});
