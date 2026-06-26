@@ -27,7 +27,7 @@ export function buildDeps(): PipelineDeps {
     },
 
     getBackground(outDir) {
-      const destPath = path.join(outDir, "background.mp4");
+      const destPath = path.join(outDir, "bg.mp4");
       return getBackground({
         localDir: config.backgroundsDir,
         pexelsApiKey: config.pexelsApiKey,

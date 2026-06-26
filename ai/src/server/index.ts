@@ -6,7 +6,7 @@ import { config } from "./config";
 import { assertFfmpegAvailable } from "./ffmpeg";
 import { buildDeps } from "./deps";
 import { generateReel } from "./pipeline/run";
-import type { GenerateInput } from "./pipeline/types";
+import type { SseEvent } from "./pipeline/types";
 
 async function main() {
   await assertFfmpegAvailable();
@@ -19,27 +19,25 @@ async function main() {
     res.json({ ok: true });
   });
 
-  app.post("/api/generate", (req, res) => {
-    const input = req.body as GenerateInput;
+  app.post("/api/generate", async (req, res) => {
+    const body = req.body as Partial<{ mode: string; text: string }>;
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
 
-    const send = (data: object) => {
-      res.write(`data: ${JSON.stringify(data)}\n\n`);
-    };
+    const emit = (e: SseEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
-    const deps = buildDeps();
-
-    generateReel(input, deps, send, config.outputDir)
-      .then(() => res.end())
-      .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : String(err);
-        send({ type: "error", step: "unknown", error: message });
-        res.end();
-      });
+    try {
+      if (body.mode !== "hashtag" && body.mode !== "script") throw new Error("Invalid mode.");
+      if (typeof body.text !== "string") throw new Error("Missing text.");
+      await generateReel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
+    } catch (err) {
+      emit({ type: "error", step: "pipeline", error: err instanceof Error ? err.message : String(err) });
+    } finally {
+      res.end();
+    }
   });
 
   app.use("/output", express.static(config.outputDir));
