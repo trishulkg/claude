@@ -49,3 +49,17 @@ npm test
 npm run build    # builds the UI into dist/
 npm start
 ```
+
+## Notes / limitations
+
+- **Captions need a libass-enabled ffmpeg.** Homebrew's regular `ffmpeg` formula
+  ships without the `subtitles` filter (no libass). The app detects this and
+  renders **without** burned-in captions (logging a note) rather than failing.
+  To enable captions, install a libass build — e.g. `brew install ffmpeg-full`
+  (or an `--with-libass` tap). Captions then turn on automatically; no code change.
+- **The Indian "Tarun"-style voices are ElevenLabs Voice Library / professional
+  voices**, which require a **paid ElevenLabs plan** to use via the API (free keys
+  return HTTP 402 for them). On the free tier you can use the premade voices
+  (American/British/Australian accents) — `eleven_multilingual_v2` still speaks
+  Hindi/Hinglish text, just not in an Indian accent. Set `ELEVENLABS_VOICE_ID`
+  to a premade voice id to test for free, or upgrade to use a library voice.
