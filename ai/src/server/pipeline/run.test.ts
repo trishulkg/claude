@@ -57,6 +57,11 @@ describe("generateReel", () => {
     await generateReel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
     expect(calls).toEqual(["tts", "bg", "render"]);
-    expect(events[0]).toMatchObject({ type: "progress", step: "generating-voice" });
+    expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
+      "generating-voice",
+      "fetching-background",
+      "rendering",
+      "done",
+    ]);
   });
 });

@@ -16,10 +16,10 @@ export function buildRenderArgs(a: RenderArgs): string[] {
   const style =
     "FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000," +
     "BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=160";
-  const vf =
-    `scale=1080:1920:force_original_aspect_ratio=increase,` +
-    `crop=1080:1920,` +
-    `subtitles='${escapeSubtitlePath(a.srtPath)}':force_style='${style}'`;
+  const base = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`;
+  const vf = a.srtPath
+    ? `${base},subtitles='${escapeSubtitlePath(a.srtPath)}':force_style='${style}'`
+    : base;
   return [
     "-y",
     "-stream_loop", "-1",

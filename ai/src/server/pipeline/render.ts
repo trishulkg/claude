@@ -11,8 +11,11 @@ export async function renderReel(input: {
   voicePath: string;
   words: Word[];
 }): Promise<ReelResult> {
-  const srtPath = path.join(input.outDir, "captions.srt");
-  await fsp.writeFile(srtPath, buildSrt(input.words), "utf8");
+  let srtPath = "";
+  if (input.words.length > 0) {
+    srtPath = path.join(input.outDir, "captions.srt");
+    await fsp.writeFile(srtPath, buildSrt(input.words), "utf8");
+  }
   const durationSec = await probeDurationSec(input.voicePath);
   const outPath = path.join(input.outDir, "reel.mp4");
   await runFfmpeg(

@@ -30,3 +30,19 @@ describe("buildRenderArgs", () => {
     expect(args[args.length - 1]).toBe("out.mp4");
   });
 });
+
+describe("buildRenderArgs with empty srtPath", () => {
+  const args = buildRenderArgs({
+    bgPath: "bg.mp4",
+    voicePath: "voice.mp3",
+    srtPath: "",
+    durationSec: 10,
+    outPath: "out.mp4",
+  });
+
+  it("omits subtitles= filter when srtPath is empty", () => {
+    const vf = args[args.indexOf("-vf") + 1];
+    expect(vf).not.toContain("subtitles=");
+    expect(vf).toContain("crop=1080:1920");
+  });
+});

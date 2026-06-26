@@ -26,7 +26,11 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode, text }),
       });
-      const reader = res.body!.getReader();
+      if (!res.ok || !res.body) {
+        setError(`Request failed (${res.status})`);
+        return;
+      }
+      const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
       for (;;) {
