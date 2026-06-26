@@ -12,6 +12,24 @@ export function escapeSubtitlePath(p: string): string {
   return p.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'");
 }
 
+/** True if `ffmpeg -filters` output lists the `subtitles` filter (needs a libass build). */
+export function parseHasSubtitlesFilter(filtersOutput: string): boolean {
+  // filter rows look like: " T.. subtitles         V->V  Render text subtitles ..."
+  return /^\s*\S+\s+subtitles\b/m.test(filtersOutput);
+}
+
+let subtitlesFilterCache: boolean | undefined;
+export async function hasSubtitlesFilter(): Promise<boolean> {
+  if (subtitlesFilterCache !== undefined) return subtitlesFilterCache;
+  try {
+    const out = await runProcess("ffmpeg", ["-hide_banner", "-filters"]);
+    subtitlesFilterCache = parseHasSubtitlesFilter(out);
+  } catch {
+    subtitlesFilterCache = false;
+  }
+  return subtitlesFilterCache;
+}
+
 export function buildRenderArgs(a: RenderArgs): string[] {
   const style =
     "FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000," +
