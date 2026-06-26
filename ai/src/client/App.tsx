@@ -1,3 +1,99 @@
+import { useState } from "react";
+
+type Mode = "hashtag" | "script";
+interface Line {
+  step: string;
+  label: string;
+}
+
 export default function App() {
-  return <h1>AI Reels Generator</h1>;
+  const [mode, setMode] = useState<Mode>("hashtag");
+  const [text, setText] = useState("");
+  const [lines, setLines] = useState<Line[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function generate() {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setLines([]);
+    setError(null);
+    setVideoUrl(null);
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, text }),
+      });
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop() ?? "";
+        for (const part of parts) {
+          const dataLine = part.split("\n").find((l) => l.startsWith("data: "));
+          if (!dataLine) continue;
+          const evt = JSON.parse(dataLine.slice(6));
+          if (evt.type === "progress") setLines((p) => [...p, { step: evt.step, label: evt.label }]);
+          else if (evt.type === "done") setVideoUrl(evt.url);
+          else if (evt.type === "error") setError(evt.error);
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui", padding: "0 16px" }}>
+      <h1>AI Reels Generator</h1>
+
+      <div style={{ display: "flex", gap: 16, margin: "16px 0" }}>
+        <label>
+          <input type="radio" checked={mode === "hashtag"} onChange={() => setMode("hashtag")} /> Hashtag
+        </label>
+        <label>
+          <input type="radio" checked={mode === "script"} onChange={() => setMode("script")} /> Script
+        </label>
+      </div>
+
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={mode === "hashtag" ? "#fitness" : "Paste your 35–45 word script…"}
+        rows={mode === "hashtag" ? 1 : 5}
+        style={{ width: "100%", padding: 8, fontSize: 16, boxSizing: "border-box" }}
+      />
+
+      <button onClick={generate} disabled={busy} style={{ marginTop: 12, padding: "10px 20px", fontSize: 16 }}>
+        {busy ? "Generating…" : "Generate"}
+      </button>
+
+      {lines.length > 0 && (
+        <ul style={{ marginTop: 16 }}>
+          {lines.map((l, i) => (
+            <li key={i}>{l.label}</li>
+          ))}
+        </ul>
+      )}
+
+      {error && <p style={{ color: "crimson", marginTop: 16 }}>⚠ {error}</p>}
+
+      {videoUrl && (
+        <div style={{ marginTop: 24 }}>
+          <video src={videoUrl} controls style={{ width: "100%", borderRadius: 8 }} />
+          <a href={videoUrl} download style={{ display: "inline-block", marginTop: 12 }}>
+            ⬇ Download video
+          </a>
+        </div>
+      )}
+    </main>
+  );
 }
