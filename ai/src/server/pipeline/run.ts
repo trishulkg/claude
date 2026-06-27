@@ -17,10 +17,10 @@ export async function generateCarousel(
   let script: string;
   if (input.mode === "hashtag") {
     const hashtag = normalizeHashtag(input.text);
-    emit({ type: "progress", step: "scraping", label: `Scraping top reels for #${hashtag}…` });
-    const reels = await deps.scrape(hashtag);
+    emit({ type: "progress", step: "scraping", label: `Scraping top carousels for #${hashtag}…` });
+    const carousels = await deps.scrape(hashtag);
     emit({ type: "progress", step: "writing-script", label: "Writing the script with Claude…" });
-    script = await deps.generateScript({ topic: hashtag, trendContext: reels.map((r) => r.caption) });
+    script = await deps.generateScript({ topic: hashtag, trendContext: carousels.map((r) => r.caption) });
   } else {
     script = validateScript(input.text);
   }

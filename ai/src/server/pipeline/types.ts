@@ -11,7 +11,7 @@ export interface Word {
   end: number; // seconds
 }
 
-export interface ScrapedReel {
+export interface ScrapedCarousel {
   caption: string;
   views: number;
 }
@@ -37,7 +37,7 @@ export type SseEvent =
 export type Emit = (e: SseEvent) => void;
 
 export interface PipelineDeps {
-  scrape(hashtag: string): Promise<ScrapedReel[]>;
+  scrape(hashtag: string): Promise<ScrapedCarousel[]>;
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
   getBackground(outDir: string): Promise<string>;
