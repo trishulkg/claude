@@ -1,6 +1,6 @@
-# AI Reels Generator
+# AI Carousel Generator
 
-Turn a hashtag or a script into a 10–15 s vertical Reel: Indian-male voiceover,
+Turn a hashtag or a script into a 10–15 s vertical carousel: Indian-male voiceover,
 random background, burned-in captions. Runs locally as a single app.
 
 ## Prerequisites

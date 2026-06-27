@@ -4,7 +4,7 @@ import { scrapeHashtag } from "./pipeline/scrape";
 import { generateScript } from "./pipeline/script";
 import { synthesizeVoice } from "./pipeline/tts";
 import { getBackground } from "./pipeline/background";
-import { renderReel } from "./pipeline/render";
+import { renderCarousel } from "./pipeline/render";
 import type { PipelineDeps } from "./pipeline/types";
 
 export function buildDeps(): PipelineDeps {
@@ -37,7 +37,7 @@ export function buildDeps(): PipelineDeps {
     },
 
     render(input) {
-      return renderReel(input);
+      return renderCarousel(input);
     },
   };
 }

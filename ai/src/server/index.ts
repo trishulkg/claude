@@ -5,7 +5,7 @@ import path from "node:path";
 import { config } from "./config";
 import { assertFfmpegAvailable } from "./ffmpeg";
 import { buildDeps } from "./deps";
-import { generateReel } from "./pipeline/run";
+import { generateCarousel } from "./pipeline/run";
 import type { SseEvent } from "./pipeline/types";
 
 async function main() {
@@ -32,7 +32,7 @@ async function main() {
     try {
       if (body.mode !== "hashtag" && body.mode !== "script") throw new Error("Invalid mode.");
       if (typeof body.text !== "string") throw new Error("Missing text.");
-      await generateReel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
+      await generateCarousel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
     } catch (err) {
       emit({ type: "error", step: "pipeline", error: err instanceof Error ? err.message : String(err) });
     } finally {

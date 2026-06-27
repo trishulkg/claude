@@ -2,14 +2,14 @@ import crypto from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { normalizeHashtag, validateScript } from "../validate";
-import type { Emit, GenerateInput, PipelineDeps, ReelResult } from "./types";
+import type { Emit, GenerateInput, PipelineDeps, CarouselResult } from "./types";
 
-export async function generateReel(
+export async function generateCarousel(
   input: GenerateInput,
   deps: PipelineDeps,
   emit: Emit,
   outputDir: string,
-): Promise<ReelResult> {
+): Promise<CarouselResult> {
   const id = crypto.randomUUID();
   const outDir = path.join(outputDir, id);
   await fsp.mkdir(outDir, { recursive: true });

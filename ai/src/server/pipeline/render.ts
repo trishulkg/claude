@@ -2,15 +2,15 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { buildSrt } from "../captions";
 import { buildRenderArgs, hasSubtitlesFilter, probeDurationSec, runFfmpeg } from "../ffmpeg";
-import type { ReelResult, Word } from "./types";
+import type { CarouselResult, Word } from "./types";
 
-export async function renderReel(input: {
+export async function renderCarousel(input: {
   id: string;
   outDir: string;
   bgPath: string;
   voicePath: string;
   words: Word[];
-}): Promise<ReelResult> {
+}): Promise<CarouselResult> {
   let srtPath = "";
   if (input.words.length > 0) {
     if (await hasSubtitlesFilter()) {
@@ -24,9 +24,9 @@ export async function renderReel(input: {
     }
   }
   const durationSec = await probeDurationSec(input.voicePath);
-  const outPath = path.join(input.outDir, "reel.mp4");
+  const outPath = path.join(input.outDir, "carousel.mp4");
   await runFfmpeg(
     buildRenderArgs({ bgPath: input.bgPath, voicePath: input.voicePath, srtPath, durationSec, outPath }),
   );
-  return { id: input.id, url: `/output/${input.id}/reel.mp4` };
+  return { id: input.id, url: `/output/${input.id}/carousel.mp4` };
 }

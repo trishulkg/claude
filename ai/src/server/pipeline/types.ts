@@ -16,7 +16,7 @@ export interface ScrapedReel {
   views: number;
 }
 
-export interface ReelResult {
+export interface CarouselResult {
   id: string;
   url: string;
 }
@@ -41,5 +41,5 @@ export interface PipelineDeps {
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
   getBackground(outDir: string): Promise<string>;
-  render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<ReelResult>;
+  render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<CarouselResult>;
 }

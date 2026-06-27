@@ -57,7 +57,7 @@ export default function App() {
 
   return (
     <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui", padding: "0 16px" }}>
-      <h1>AI Reels Generator</h1>
+      <h1>AI Carousel Generator</h1>
 
       <div style={{ display: "flex", gap: 16, margin: "16px 0" }}>
         <label>
