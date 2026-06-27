@@ -18,8 +18,11 @@ export function alignmentToWords(a: Alignment): Word[] {
     cur = "";
     active = false;
   };
+  let inTag = false;
   for (let i = 0; i < a.characters.length; i++) {
     const ch = a.characters[i];
+    if (ch === "<") { flush(); inTag = true; continue; }
+    if (inTag) { if (ch === ">") inTag = false; continue; }
     if (/\s/.test(ch)) {
       flush();
       continue;

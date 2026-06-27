@@ -37,6 +37,17 @@ npm run dev      # http://localhost:5174  (UI + API on one port)
 
 Pick **Hashtag** or **Script**, enter text, click Generate, then download the result.
 
+## Script directives & spelling (Script mode)
+
+Script-mode text is spell-corrected (typos fixed; Hindi/Hinglish left as-is) before voiceover.
+
+Add inline directives in backticks:
+
+- `` `pause 1s` `` / `` `take a pause of 1 sec` `` / `` `wait 500ms` `` → inserts a pause (0.1–3 s) in the voiceover.
+- Any other backtick directive is removed from the spoken text.
+
+Directives never appear in the burned captions.
+
 ## Test
 
 ```bash

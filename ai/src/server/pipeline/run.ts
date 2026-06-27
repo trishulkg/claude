@@ -22,7 +22,9 @@ export async function generateCarousel(
     emit({ type: "progress", step: "writing-script", label: "Writing the script with Claude…" });
     script = await deps.generateScript({ topic: hashtag, trendContext: carousels.map((r) => r.caption) });
   } else {
-    script = validateScript(input.text);
+    const raw = validateScript(input.text);
+    emit({ type: "progress", step: "preparing-script", label: "Fixing spelling & applying instructions…" });
+    script = await deps.prepareScript(raw);
   }
 
   emit({ type: "progress", step: "generating-voice", label: "Generating the Indian voiceover…" });

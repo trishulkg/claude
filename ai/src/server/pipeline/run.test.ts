@@ -18,6 +18,7 @@ function fakeDeps(calls: string[]): PipelineDeps {
       calls.push("script");
       return "generated script";
     },
+    async prepareScript() { calls.push("prep"); return "prepared script"; },
     async synthesizeVoice() {
       calls.push("tts");
       return { mp3Path: "voice.mp3", words: [{ text: "hi", start: 0, end: 1 }] };
@@ -56,8 +57,9 @@ describe("generateCarousel", () => {
     const events: SseEvent[] = [];
     await generateCarousel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
-    expect(calls).toEqual(["tts", "bg", "render"]);
+    expect(calls).toEqual(["prep", "tts", "bg", "render"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
+      "preparing-script",
       "generating-voice",
       "fetching-background",
       "rendering",

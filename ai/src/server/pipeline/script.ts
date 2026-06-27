@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { applyInstructions } from "./instructions";
 
 export interface ScriptInput {
   topic: string;
@@ -41,4 +42,40 @@ export async function generateScript(
     .trim();
   if (!text) throw new Error("Claude returned an empty script.");
   return text;
+}
+
+export async function correctSpelling(
+  text: string,
+  deps: { apiKey: string; model: string },
+): Promise<string> {
+  if (!deps.apiKey) throw new Error("ANTHROPIC_API_KEY is not set.");
+  const system =
+    "You are a copy editor for short voiceover scripts. " +
+    "Fix ONLY clear spelling and typo mistakes. " +
+    "Do NOT rephrase, reorder, translate, add, or remove words, and do not change punctuation except to fix an obvious typo. " +
+    "Keep Hindi/Hinglish/Romanized-Hindi words exactly as written — they are not misspellings. " +
+    "Preserve any <break .../> tags exactly as they appear, in the same positions. " +
+    "Return ONLY the corrected script text, with no preamble, quotes, or explanation.";
+  const client = new Anthropic({ apiKey: deps.apiKey });
+  const res = await client.messages.create({
+    model: deps.model,
+    max_tokens: 1000,
+    system,
+    messages: [{ role: "user", content: text }],
+  });
+  const out = res.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim();
+  return out || text;
+}
+
+/** Script-mode preprocessing: apply inline directives, then spell-correct. */
+export async function prepareScript(
+  raw: string,
+  deps: { apiKey: string; model: string },
+): Promise<string> {
+  const withBreaks = applyInstructions(raw);
+  return correctSpelling(withBreaks, deps);
 }

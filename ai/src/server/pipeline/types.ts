@@ -24,6 +24,7 @@ export interface CarouselResult {
 export type ProgressStep =
   | "scraping"
   | "writing-script"
+  | "preparing-script"
   | "generating-voice"
   | "fetching-background"
   | "rendering"
@@ -39,6 +40,7 @@ export type Emit = (e: SseEvent) => void;
 export interface PipelineDeps {
   scrape(hashtag: string): Promise<ScrapedCarousel[]>;
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
+  prepareScript(rawScript: string): Promise<string>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
   getBackground(outDir: string): Promise<string>;
   render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<CarouselResult>;
