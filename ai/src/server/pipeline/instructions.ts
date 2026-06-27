@@ -4,6 +4,7 @@ const MAX_BREAK = 3.0;
 /** Parse a backtick directive into a pause length in seconds, or null if it isn't a pause. */
 export function parsePauseSeconds(instruction: string): number | null {
   const text = instruction.toLowerCase();
+  // keywords: pause, wait, gap, break (gap/break are undocumented aliases kept for flexibility)
   if (!/\b(pause|wait|gap|break)\b/.test(text)) return null;
   const m = text.match(/(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec|secs|seconds?)?/);
   if (!m) return null;
@@ -25,5 +26,9 @@ export function applyInstructions(text: string): string {
     const sec = parsePauseSeconds(inst);
     return sec === null ? "" : `<break time="${sec}s" />`;
   });
-  return replaced.replace(/[ \t]{2,}/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
+  return replaced
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .replace(/\s+([,.!?])/g, "$1")
+    .trim();
 }

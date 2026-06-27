@@ -21,6 +21,7 @@ describe("alignmentToWords", () => {
   });
   it("skips <break> tags so they don't become caption words", () => {
     // "hi <x/> yo" with per-char times; the tag chars must be excluded
+    // uses a short fictional tag <x/> to verify tag-agnostic skipping
     const chars = ["h","i"," ","<","x","/",">"," ","y","o"];
     const starts = [0.0,0.1,0.2,0.3,0.3,0.3,0.3,0.4,0.5,0.6];
     const ends   = [0.1,0.2,0.3,0.3,0.3,0.3,0.4,0.5,0.6,0.7];

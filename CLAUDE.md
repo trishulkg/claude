@@ -9,7 +9,7 @@ On any conflict, follow this file.
   The global rule that "all development happens in worktrees under `./w/`" does **not**
   apply here.
 - **Work directly in this `react` checkout** on a **feature branch**.
-- Branch names use **hyphens, not slashes** (e.g. `ai-carousel-generator`).
+- Branch names use **hyphens, not slashes**
 
 ## Git safety (still in force, from global)
 
