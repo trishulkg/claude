@@ -22,9 +22,12 @@ export function parsePauseSeconds(instruction: string): number | null {
  * Tidies whitespace left behind.
  */
 export function applyInstructions(text: string): string {
-  const replaced = text.replace(/`([^`]+)`/g, (_full, inst: string) => {
+  // Match the directive plus any immediately surrounding whitespace and a
+  // single trailing comma, so removing/converting it leaves clean text
+  // (no stray " ," artifact in the spoken text or captions).
+  const replaced = text.replace(/\s*`([^`]+)`\s*,?\s*/g, (_full, inst: string) => {
     const sec = parsePauseSeconds(inst);
-    return sec === null ? "" : `<break time="${sec}s" />`;
+    return sec === null ? " " : ` <break time="${sec}s" /> `;
   });
   return replaced
     .replace(/[ \t]{2,}/g, " ")

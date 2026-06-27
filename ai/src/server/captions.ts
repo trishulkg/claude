@@ -10,11 +10,23 @@ export function formatSrtTime(seconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)},${pad(millis, 3)}`;
 }
 
-export function chunkWords(words: Word[], maxPerLine = 4): Word[][] {
+// Start a new caption line every `maxPerLine` words, OR whenever there is a
+// silent gap >= `gapThreshold` seconds between consecutive words (e.g. a pause
+// directive) — so the caption clears off-screen during the pause.
+export function chunkWords(words: Word[], maxPerLine = 4, gapThreshold = 0.4): Word[][] {
   const lines: Word[][] = [];
-  for (let i = 0; i < words.length; i += maxPerLine) {
-    lines.push(words.slice(i, i + maxPerLine));
+  let cur: Word[] = [];
+  for (const w of words) {
+    if (cur.length > 0) {
+      const gap = w.start - cur[cur.length - 1].end;
+      if (cur.length >= maxPerLine || gap >= gapThreshold) {
+        lines.push(cur);
+        cur = [];
+      }
+    }
+    cur.push(w);
   }
+  if (cur.length > 0) lines.push(cur);
   return lines;
 }
 

@@ -18,6 +18,17 @@ describe("chunkWords", () => {
   it("returns [] for empty input", () => {
     expect(chunkWords([], 4)).toEqual([]);
   });
+  it("splits on a silent gap (pause) even under maxPerLine", () => {
+    const words: Word[] = [
+      { text: "a", start: 0, end: 1 },
+      { text: "b", start: 1, end: 2 },
+      { text: "c", start: 3, end: 4 }, // 1s gap before c
+    ];
+    expect(chunkWords(words, 4)).toEqual([
+      [words[0], words[1]],
+      [words[2]],
+    ]);
+  });
 });
 
 describe("buildSrt", () => {

@@ -18,9 +18,9 @@ describe("parsePauseSeconds", () => {
 });
 
 describe("applyInstructions", () => {
-  it("converts a pause directive to a break tag", () => {
+  it("converts a pause directive to a break tag and absorbs the trailing comma", () => {
     expect(applyInstructions("Hello. `take a pause of 1 sec`, world")).toBe(
-      'Hello. <break time="1s" />, world',
+      'Hello. <break time="1s" /> world',
     );
   });
   it("strips non-pause directives", () => {
