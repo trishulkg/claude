@@ -11,4 +11,6 @@ export const config = {
   elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID ?? "",
   pexelsApiKey: process.env.PEXELS_API_KEY ?? "",
   pexelsQuery: process.env.PEXELS_QUERY ?? "satisfying",
+  ffmpegPath: process.env.FFMPEG_PATH ?? "ffmpeg",
+  ffprobePath: process.env.FFPROBE_PATH ?? "ffprobe",
 };

@@ -52,11 +52,21 @@ npm start
 
 ## Notes / limitations
 
-- **Captions need a libass-enabled ffmpeg.** Homebrew's regular `ffmpeg` formula
-  ships without the `subtitles` filter (no libass). The app detects this and
-  renders **without** burned-in captions (logging a note) rather than failing.
-  To enable captions, install a libass build — e.g. `brew install ffmpeg-full`
-  (or an `--with-libass` tap). Captions then turn on automatically; no code change.
+- **Captions (burned-in subtitles) need a libass-enabled ffmpeg.** Homebrew's
+  regular `ffmpeg` ships without the `subtitles` filter (no libass). The app
+  detects this and renders **without** captions (logging a note) rather than
+  failing. To enable captions:
+  ```bash
+  brew install ffmpeg-full   # keg-only; has libass
+  ```
+  Then point the app at it in `.env`:
+  ```dotenv
+  FFMPEG_PATH=/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg
+  FFPROBE_PATH=/opt/homebrew/opt/ffmpeg-full/bin/ffprobe
+  ```
+  Captions then burn in automatically. (`FFMPEG_PATH`/`FFPROBE_PATH` default to
+  `ffmpeg`/`ffprobe` on `PATH` if unset.) Caption style lives in
+  `buildRenderArgs` (`src/server/ffmpeg.ts`) — font size, colour, outline, position.
 - **The Indian "Tarun"-style voices are ElevenLabs Voice Library / professional
   voices**, which require a **paid ElevenLabs plan** to use via the API (free keys
   return HTTP 402 for them). On the free tier you can use the premade voices

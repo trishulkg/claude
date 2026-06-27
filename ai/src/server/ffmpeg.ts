@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { config } from "./config";
 
 export interface RenderArgs {
   bgPath: string;
@@ -22,7 +23,7 @@ let subtitlesFilterCache: boolean | undefined;
 export async function hasSubtitlesFilter(): Promise<boolean> {
   if (subtitlesFilterCache !== undefined) return subtitlesFilterCache;
   try {
-    const out = await runProcess("ffmpeg", ["-hide_banner", "-filters"]);
+    const out = await runProcess(config.ffmpegPath, ["-hide_banner", "-filters"]);
     subtitlesFilterCache = parseHasSubtitlesFilter(out);
   } catch {
     subtitlesFilterCache = false;
@@ -76,15 +77,15 @@ export function runProcess(cmd: string, args: string[]): Promise<string> {
 
 export async function assertFfmpegAvailable(): Promise<void> {
   try {
-    await runProcess("ffmpeg", ["-version"]);
-    await runProcess("ffprobe", ["-version"]);
+    await runProcess(config.ffmpegPath, ["-version"]);
+    await runProcess(config.ffprobePath, ["-version"]);
   } catch {
     throw new Error("ffmpeg/ffprobe not found on PATH. Install it (macOS: `brew install ffmpeg`).");
   }
 }
 
 export async function probeDurationSec(filePath: string): Promise<number> {
-  const out = await runProcess("ffprobe", [
+  const out = await runProcess(config.ffprobePath, [
     "-v", "error",
     "-show_entries", "format=duration",
     "-of", "default=noprint_wrappers=1:nokey=1",
@@ -96,5 +97,5 @@ export async function probeDurationSec(filePath: string): Promise<number> {
 }
 
 export async function runFfmpeg(args: string[]): Promise<void> {
-  await runProcess("ffmpeg", args);
+  await runProcess(config.ffmpegPath, args);
 }
