@@ -1,18 +1,18 @@
-# AI Reels Generator — Design
+# AI Carousel Generator — Design
 
 **Date:** 2026-06-26
-**Branch / worktree:** `ai-reels-generator` (`./w/ai-reels-generator`)
+**Branch:** `ai-carousel-generator` (in-repo; no worktree)
 **Status:** Approved design, pending implementation plan
 
 ## Purpose
 
 A small, locally-run app that turns either a **hashtag** or a **ready-made script**
-into a 10–15 second vertical video (Instagram Reel format), with an **Indian-male**
+into a 10–15 second vertical video (Instagram Carousel format), with an **Indian-male**
 voiceover over a random video background, and lets the user download the result.
 
 Two entry modes:
 
-1. **Hashtag** — scrape the top ~10 Instagram reels for that hashtag, feed their
+1. **Hashtag** — scrape the top ~10 Instagram carousels for that hashtag, feed their
    captions to Claude as trend context, and have Claude write one short script
    targeted at an **Indian male** audience.
 2. **Script** — the user supplies the script text directly; it is used as-is.
@@ -74,11 +74,11 @@ dependency. They can be tested independently with a fake input.
 
 | Module | Responsibility | Input → Output | Depends on |
 |---|---|---|---|
-| `pipeline/scrape.ts` | Fetch top ~10 IG reels for a hashtag | `hashtag: string` → `{ caption, views }[]` | `APIFY_TOKEN` |
+| `pipeline/scrape.ts` | Fetch top ~10 IG carousels for a hashtag | `hashtag: string` → `{ caption, views }[]` | `APIFY_TOKEN` |
 | `pipeline/script.ts` | Write one 10–15 s script for an Indian-male audience | `{ topic, trendContext? }` → `script: string` | `ANTHROPIC_API_KEY` |
 | `pipeline/tts.ts` | Indian-male voiceover + timestamps | `script: string` → `{ mp3Path, words: {text,start,end}[] }` | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` |
 | `pipeline/background.ts` | A random vertical background clip | `void` → `mp4Path` | `PEXELS_API_KEY` (optional) + local folder |
-| `pipeline/render.ts` | Compose the final reel | `{ bg, voice, words }` → `output/<id>.mp4` | local `ffmpeg` |
+| `pipeline/render.ts` | Compose the final carousel | `{ bg, voice, words }` → `output/<id>.mp4` | local `ffmpeg` |
 | `ffmpeg.ts` | Thin wrapper around `ffmpeg`/`ffprobe` CLI | — | local `ffmpeg` |
 | `server/index.ts` | Express: `/api/generate` (SSE), `/output`, Vite middleware (dev) / static (prod) | — | the above |
 
@@ -96,7 +96,7 @@ dependency. They can be tested independently with a fake input.
 
 - ElevenLabs returns character/word timestamps with the audio. We build an SRT from
   those timestamps so captions are time-accurate, then `ffmpeg` burns them in.
-- Captions are **on by default** (standard for reels, lifts retention).
+- Captions are **on by default** (standard for carousels, lifts retention).
 
 ### Background selection (`background.ts`)
 
@@ -155,7 +155,7 @@ ai/
 ## Cost (all low / free-tier)
 
 Claude script ≈ fractions of a cent · ElevenLabs free ~10k chars/mo · Apify
-pay-per-use (~$0.002/reel scraped) · Pexels free · ffmpeg free.
+pay-per-use (~$0.002/carousel scraped) · Pexels free · ffmpeg free.
 
 ## Success criteria
 
@@ -163,7 +163,7 @@ pay-per-use (~$0.002/reel scraped) · Pexels free · ffmpeg free.
 2. **Script mode:** pasting a script and clicking Generate produces a downloadable
    1080×1920 `.mp4` with an Indian-male voiceover, a random background, and burned-in
    captions, with live step progress shown in the UI.
-3. **Hashtag mode:** entering a hashtag scrapes reels, Claude writes a script, and the
+3. **Hashtag mode:** entering a hashtag scrapes carousels, Claude writes a script, and the
    same video output is produced.
 4. Missing `ffmpeg` or any required key produces a clear, actionable error (in the UI
    for per-step failures, at startup for `ffmpeg`).

@@ -1,8 +1,8 @@
-# AI Reels Generator Implementation Plan
+# AI Carousel Generator Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a single locally-run TypeScript app that turns a hashtag or a script into a 10–15 s vertical Reel (Indian-male voiceover, random background, burned-in captions) and lets the user download it.
+**Goal:** Build a single locally-run TypeScript app that turns a hashtag or a script into a 10–15 s vertical Carousel (Indian-male voiceover, random background, burned-in captions) and lets the user download it.
 
 **Architecture:** One Node + Express process on a single port serves the React UI (Vite middleware in dev, static `dist/` in prod), the `/api/generate` SSE endpoint, and the generated `/output` files. The generation pipeline is a sequence of small, independently-testable modules; pure logic (validation, caption/SRT building, ffmpeg arg building, alignment parsing, Apify mapping, prompt building) is unit-tested, and the thin external-service adapters (Anthropic, ElevenLabs, Apify, Pexels, ffmpeg CLI) are wired through a `PipelineDeps` interface so the orchestrator is testable with fakes.
 
@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - All app code lives under `ai/`. All commands below are run from `ai/` unless stated otherwise.
-- Git: work on the existing `ai-reels-generator` branch in this checkout. **No worktrees, no `./w/`.** Never commit to `master`. No `Co-Authored-By` trailer. Branch names use hyphens.
+- Git: work on the existing `ai-carousel-generator` branch in this checkout. **No worktrees, no `./w/`.** Never commit to `master`. No `Co-Authored-By` trailer. Branch names use hyphens.
 - ESM throughout (`"type": "module"`); import sibling modules extensionless (e.g. `./config`) — `tsx`/Vitest/Vite resolve `.ts`.
 - Claude model: `claude-opus-4-8` via the official `@anthropic-ai/sdk`. Script calls are small; non-streaming with `max_tokens: 1000` is fine.
 - Output format: 1080×1920 `.mp4`, voiceover-only (background audio muted), burned-in captions on by default.
@@ -35,7 +35,7 @@
 
 ```json
 {
-  "name": "ai-reels-generator",
+  "name": "ai-carousel-generator",
   "private": true,
   "type": "module",
   "scripts": {
@@ -110,7 +110,7 @@ export default defineConfig({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Reels Generator</title>
+    <title>AI Carousel Generator</title>
   </head>
   <body>
     <div id="root"></div>
@@ -175,7 +175,7 @@ export const config = {
 
 ```tsx
 export default function App() {
-  return <h1>AI Reels Generator</h1>;
+  return <h1>AI Carousel Generator</h1>;
 }
 ```
 
@@ -241,13 +241,13 @@ Expected: completes without errors; `node_modules/` created.
 - [ ] **Step 13: Verify the app runs on one port**
 
 Run: `npm run dev` (leave running), then in another shell: `curl -s http://localhost:5174/api/health`
-Expected: `{"ok":true}`. Open `http://localhost:5174` in a browser → shows "AI Reels Generator". Stop the dev server.
+Expected: `{"ok":true}`. Open `http://localhost:5174` in a browser → shows "AI Carousel Generator". Stop the dev server.
 
 - [ ] **Step 14: Commit**
 
 ```bash
 git add ai
-git commit -m "feat: scaffold single-port reels app (express + vite + react)"
+git commit -m "feat: scaffold single-port carousels app (express + vite + react)"
 ```
 
 ---
@@ -260,7 +260,7 @@ git commit -m "feat: scaffold single-port reels app (express + vite + react)"
 - Test: `ai/src/server/validate.test.ts`
 
 **Interfaces:**
-- Produces (`types.ts`): `Mode`, `GenerateInput`, `Word`, `ScrapedReel`, `ReelResult`, `ProgressStep`, `SseEvent`, `Emit`, `PipelineDeps`.
+- Produces (`types.ts`): `Mode`, `GenerateInput`, `Word`, `ScrapedCarousel`, `CarouselResult`, `ProgressStep`, `SseEvent`, `Emit`, `PipelineDeps`.
 - Produces (`validate.ts`): `normalizeHashtag(input: string): string`, `validateScript(input: string): string`.
 
 - [ ] **Step 1: Create `ai/src/server/pipeline/types.ts`**
@@ -279,12 +279,12 @@ export interface Word {
   end: number; // seconds
 }
 
-export interface ScrapedReel {
+export interface ScrapedCarousel {
   caption: string;
   views: number;
 }
 
-export interface ReelResult {
+export interface CarouselResult {
   id: string;
   url: string;
 }
@@ -305,11 +305,11 @@ export type SseEvent =
 export type Emit = (e: SseEvent) => void;
 
 export interface PipelineDeps {
-  scrape(hashtag: string): Promise<ScrapedReel[]>;
+  scrape(hashtag: string): Promise<ScrapedCarousel[]>;
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
   getBackground(outDir: string): Promise<string>;
-  render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<ReelResult>;
+  render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<CarouselResult>;
 }
 ```
 
@@ -1039,8 +1039,8 @@ git commit -m "feat: ElevenLabs TTS with word-timestamp parsing"
 - Test: `ai/src/server/pipeline/scrape.test.ts`
 
 **Interfaces:**
-- Consumes: `ScrapedReel` from `./types`.
-- Produces: `mapItems(items: unknown[]): ScrapedReel[]`, `scrapeHashtag(hashtag: string, deps: { token: string; resultsLimit?: number }): Promise<ScrapedReel[]>`.
+- Consumes: `ScrapedCarousel` from `./types`.
+- Produces: `mapItems(items: unknown[]): ScrapedCarousel[]`, `scrapeHashtag(hashtag: string, deps: { token: string; resultsLimit?: number }): Promise<ScrapedCarousel[]>`.
 
 - [ ] **Step 1: Write the failing test `ai/src/server/pipeline/scrape.test.ts`**
 
@@ -1073,9 +1073,9 @@ Expected: FAIL — cannot find module `./scrape`.
 
 ```ts
 import { ApifyClient } from "apify-client";
-import type { ScrapedReel } from "./types";
+import type { ScrapedCarousel } from "./types";
 
-export function mapItems(items: unknown[]): ScrapedReel[] {
+export function mapItems(items: unknown[]): ScrapedCarousel[] {
   return (items as Array<Record<string, unknown>>)
     .map((it) => ({
       caption: String(it?.caption ?? "").trim(),
@@ -1087,7 +1087,7 @@ export function mapItems(items: unknown[]): ScrapedReel[] {
 export async function scrapeHashtag(
   hashtag: string,
   deps: { token: string; resultsLimit?: number },
-): Promise<ScrapedReel[]> {
+): Promise<ScrapedCarousel[]> {
   if (!deps.token) throw new Error("APIFY_TOKEN is not set (required for hashtag mode).");
   const client = new ApifyClient({ token: deps.token });
   const run = await client.actor("apify/instagram-hashtag-scraper").call({
@@ -1095,9 +1095,9 @@ export async function scrapeHashtag(
     resultsLimit: deps.resultsLimit ?? 10,
   });
   const { items } = await client.dataset(run.defaultDatasetId).listItems();
-  const reels = mapItems(items);
-  if (reels.length === 0) throw new Error(`No reels found for #${hashtag}.`);
-  return reels;
+  const carousels = mapItems(items);
+  if (carousels.length === 0) throw new Error(`No carousels found for #${hashtag}.`);
+  return carousels;
 }
 ```
 
@@ -1123,9 +1123,9 @@ git commit -m "feat: Apify Instagram hashtag scraper adapter"
 - Test: `ai/src/server/pipeline/run.test.ts`
 
 **Interfaces:**
-- Consumes: `buildSrt` (`../captions`), `buildRenderArgs`/`probeDurationSec`/`runFfmpeg` (`../ffmpeg`), `normalizeHashtag`/`validateScript` (`../validate`), `PipelineDeps`/`GenerateInput`/`Emit`/`ReelResult`/`Word` (`./types`).
-- Produces (`render.ts`): `renderReel(input: { id; outDir; bgPath; voicePath; words }): Promise<ReelResult>`.
-- Produces (`run.ts`): `generateReel(input: GenerateInput, deps: PipelineDeps, emit: Emit, outputDir: string): Promise<ReelResult>`.
+- Consumes: `buildSrt` (`../captions`), `buildRenderArgs`/`probeDurationSec`/`runFfmpeg` (`../ffmpeg`), `normalizeHashtag`/`validateScript` (`../validate`), `PipelineDeps`/`GenerateInput`/`Emit`/`CarouselResult`/`Word` (`./types`).
+- Produces (`render.ts`): `renderCarousel(input: { id; outDir; bgPath; voicePath; words }): Promise<CarouselResult>`.
+- Produces (`run.ts`): `generateCarousel(input: GenerateInput, deps: PipelineDeps, emit: Emit, outputDir: string): Promise<CarouselResult>`.
 
 - [ ] **Step 1: Create `ai/src/server/pipeline/render.ts`**
 
@@ -1134,23 +1134,23 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { buildSrt } from "../captions";
 import { buildRenderArgs, probeDurationSec, runFfmpeg } from "../ffmpeg";
-import type { ReelResult, Word } from "./types";
+import type { CarouselResult, Word } from "./types";
 
-export async function renderReel(input: {
+export async function renderCarousel(input: {
   id: string;
   outDir: string;
   bgPath: string;
   voicePath: string;
   words: Word[];
-}): Promise<ReelResult> {
+}): Promise<CarouselResult> {
   const srtPath = path.join(input.outDir, "captions.srt");
   await fsp.writeFile(srtPath, buildSrt(input.words), "utf8");
   const durationSec = await probeDurationSec(input.voicePath);
-  const outPath = path.join(input.outDir, "reel.mp4");
+  const outPath = path.join(input.outDir, "carousel.mp4");
   await runFfmpeg(
     buildRenderArgs({ bgPath: input.bgPath, voicePath: input.voicePath, srtPath, durationSec, outPath }),
   );
-  return { id: input.id, url: `/output/${input.id}/reel.mp4` };
+  return { id: input.id, url: `/output/${input.id}/carousel.mp4` };
 }
 ```
 
@@ -1161,10 +1161,10 @@ import { describe, it, expect, afterAll } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { generateReel } from "./run";
+import { generateCarousel } from "./run";
 import type { PipelineDeps, SseEvent } from "./types";
 
-const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "reels-"));
+const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "carousels-"));
 afterAll(() => fs.rmSync(outRoot, { recursive: true, force: true }));
 
 function fakeDeps(calls: string[]): PipelineDeps {
@@ -1187,16 +1187,16 @@ function fakeDeps(calls: string[]): PipelineDeps {
     },
     async render({ id }) {
       calls.push("render");
-      return { id, url: `/output/${id}/reel.mp4` };
+      return { id, url: `/output/${id}/carousel.mp4` };
     },
   };
 }
 
-describe("generateReel", () => {
+describe("generateCarousel", () => {
   it("hashtag mode runs all steps in order and emits done", async () => {
     const calls: string[] = [];
     const events: SseEvent[] = [];
-    const result = await generateReel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+    const result = await generateCarousel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
     expect(calls).toEqual(["scrape", "script", "tts", "bg", "render"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
@@ -1207,13 +1207,13 @@ describe("generateReel", () => {
       "rendering",
       "done",
     ]);
-    expect(result.url).toContain("/reel.mp4");
+    expect(result.url).toContain("/carousel.mp4");
   });
 
   it("script mode skips scrape and script generation", async () => {
     const calls: string[] = [];
     const events: SseEvent[] = [];
-    await generateReel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+    await generateCarousel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
     expect(calls).toEqual(["tts", "bg", "render"]);
     expect(events[0]).toMatchObject({ type: "progress", step: "generating-voice" });
@@ -1233,14 +1233,14 @@ import crypto from "node:crypto";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { normalizeHashtag, validateScript } from "../validate";
-import type { Emit, GenerateInput, PipelineDeps, ReelResult } from "./types";
+import type { Emit, GenerateInput, PipelineDeps, CarouselResult } from "./types";
 
-export async function generateReel(
+export async function generateCarousel(
   input: GenerateInput,
   deps: PipelineDeps,
   emit: Emit,
   outputDir: string,
-): Promise<ReelResult> {
+): Promise<CarouselResult> {
   const id = crypto.randomUUID();
   const outDir = path.join(outputDir, id);
   await fsp.mkdir(outDir, { recursive: true });
@@ -1248,10 +1248,10 @@ export async function generateReel(
   let script: string;
   if (input.mode === "hashtag") {
     const hashtag = normalizeHashtag(input.text);
-    emit({ type: "progress", step: "scraping", label: `Scraping top reels for #${hashtag}…` });
-    const reels = await deps.scrape(hashtag);
+    emit({ type: "progress", step: "scraping", label: `Scraping top carousels for #${hashtag}…` });
+    const carousels = await deps.scrape(hashtag);
     emit({ type: "progress", step: "writing-script", label: "Writing the script with Claude…" });
-    script = await deps.generateScript({ topic: hashtag, trendContext: reels.map((r) => r.caption) });
+    script = await deps.generateScript({ topic: hashtag, trendContext: carousels.map((r) => r.caption) });
   } else {
     script = validateScript(input.text);
   }
@@ -1309,7 +1309,7 @@ import { scrapeHashtag } from "./pipeline/scrape";
 import { generateScript } from "./pipeline/script";
 import { synthesizeVoice } from "./pipeline/tts";
 import { getBackground } from "./pipeline/background";
-import { renderReel } from "./pipeline/render";
+import { renderCarousel } from "./pipeline/render";
 import type { PipelineDeps } from "./pipeline/types";
 
 export function buildDeps(): PipelineDeps {
@@ -1330,7 +1330,7 @@ export function buildDeps(): PipelineDeps {
         pexelsQuery: config.pexelsQuery,
         destPath: path.join(outDir, "bg.mp4"),
       }),
-    render: (input) => renderReel(input),
+    render: (input) => renderCarousel(input),
   };
 }
 ```
@@ -1345,7 +1345,7 @@ import path from "node:path";
 import { config } from "./config";
 import { assertFfmpegAvailable } from "./ffmpeg";
 import { buildDeps } from "./deps";
-import { generateReel } from "./pipeline/run";
+import { generateCarousel } from "./pipeline/run";
 import type { GenerateInput, SseEvent } from "./pipeline/types";
 
 async function main() {
@@ -1369,7 +1369,7 @@ async function main() {
     try {
       if (body.mode !== "hashtag" && body.mode !== "script") throw new Error("Invalid mode.");
       if (typeof body.text !== "string") throw new Error("Missing text.");
-      await generateReel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
+      await generateCarousel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
     } catch (err) {
       emit({ type: "error", step: "pipeline", error: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -1482,7 +1482,7 @@ export default function App() {
 
   return (
     <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui", padding: "0 16px" }}>
-      <h1>AI Reels Generator</h1>
+      <h1>AI Carousel Generator</h1>
 
       <div style={{ display: "flex", gap: 16, margin: "16px 0" }}>
         <label>
@@ -1537,7 +1537,7 @@ Expected: progress lines appear, then a video preview + working Download link. S
 
 ```bash
 git add ai/src/client/App.tsx
-git commit -m "feat: reels generator UI with live SSE progress and download"
+git commit -m "feat: carousels generator UI with live SSE progress and download"
 ```
 
 ---
@@ -1550,9 +1550,9 @@ git commit -m "feat: reels generator UI with live SSE progress and download"
 - [ ] **Step 1: Create `ai/README.md`**
 
 ````markdown
-# AI Reels Generator
+# AI Carousel Generator
 
-Turn a hashtag or a script into a 10–15 s vertical Reel: Indian-male voiceover,
+Turn a hashtag or a script into a 10–15 s vertical Carousel: Indian-male voiceover,
 random background, burned-in captions. Runs locally as a single app.
 
 ## Prerequisites
@@ -1607,7 +1607,7 @@ npm start
 
 ```bash
 git add ai/README.md
-git commit -m "docs: add ai reels generator README"
+git commit -m "docs: add ai carousels generator README"
 ```
 
 ---
@@ -1616,7 +1616,7 @@ git commit -m "docs: add ai reels generator README"
 
 **Spec coverage:**
 - Two modes (hashtag/script) → Task 2 (validation), Task 9 (orchestrator branch), Task 11 (UI). ✓
-- Apify scrape top ~10 reels → Task 8. ✓
+- Apify scrape top ~10 carousels → Task 8. ✓
 - Claude script for Indian-male audience → Task 6. ✓
 - ElevenLabs Indian voice + timestamps → Task 7. ✓
 - Pexels + local-folder backgrounds (local priority) → Task 5. ✓
@@ -1630,6 +1630,6 @@ git commit -m "docs: add ai reels generator README"
 
 **Placeholder scan:** No TBD/TODO; every code step contains full code; commands have expected outputs. ✓
 
-**Type consistency:** `PipelineDeps` method names (`scrape`, `generateScript`, `synthesizeVoice`, `getBackground`, `render`) match `deps.ts` (Task 10) and `run.test.ts` fakes (Task 9). `Word`/`ScrapedReel`/`ReelResult`/`SseEvent` defined once in `types.ts` (Task 2) and imported everywhere. `buildRenderArgs`/`probeDurationSec`/`runFfmpeg` consumed by `render.ts` match `ffmpeg.ts` (Task 4). `buildSrt` consumed by `render.ts` matches `captions.ts` (Task 3). ✓
+**Type consistency:** `PipelineDeps` method names (`scrape`, `generateScript`, `synthesizeVoice`, `getBackground`, `render`) match `deps.ts` (Task 10) and `run.test.ts` fakes (Task 9). `Word`/`ScrapedCarousel`/`CarouselResult`/`SseEvent` defined once in `types.ts` (Task 2) and imported everywhere. `buildRenderArgs`/`probeDurationSec`/`runFfmpeg` consumed by `render.ts` match `ffmpeg.ts` (Task 4). `buildSrt` consumed by `render.ts` matches `captions.ts` (Task 3). ✓
 
 **Note on tests:** External-service calls (Anthropic, ElevenLabs, Apify, Pexels, ffmpeg) are verified manually (Tasks 10–11 smoke/manual steps); all pure logic is unit-tested. This is intentional — mocking these SDKs end-to-end would test the mocks, not the integration.
