@@ -8,7 +8,7 @@ import type { PipelineDeps, SseEvent } from "./types";
 const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "carousels-"));
 afterAll(() => fs.rmSync(outRoot, { recursive: true, force: true }));
 
-function fakeDeps(calls: string[]): PipelineDeps {
+function fakeDeps(calls: string[], bgQueries: string[] = []): PipelineDeps {
   return {
     async scrape() {
       calls.push("scrape");
@@ -23,8 +23,13 @@ function fakeDeps(calls: string[]): PipelineDeps {
       calls.push("tts");
       return { mp3Path: "voice.mp3", words: [{ text: "hi", start: 0, end: 1 }] };
     },
-    async getBackground() {
+    async deriveBackgroundQuery(script) {
+      calls.push("query");
+      return `query for ${script}`;
+    },
+    async getBackground(_outDir, contextQuery) {
       calls.push("bg");
+      bgQueries.push(contextQuery);
       return "bg.mp4";
     },
     async render({ id }) {
@@ -37,10 +42,12 @@ function fakeDeps(calls: string[]): PipelineDeps {
 describe("generateCarousel", () => {
   it("hashtag mode runs all steps in order and emits done", async () => {
     const calls: string[] = [];
+    const bgQueries: string[] = [];
     const events: SseEvent[] = [];
-    const result = await generateCarousel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+    const result = await generateCarousel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls, bgQueries), (e) => events.push(e), outRoot);
 
-    expect(calls).toEqual(["scrape", "script", "tts", "bg", "render"]);
+    expect(calls).toEqual(["scrape", "script", "tts", "query", "bg", "render"]);
+    expect(bgQueries).toEqual(["query for generated script"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
       "scraping",
       "writing-script",
@@ -57,7 +64,7 @@ describe("generateCarousel", () => {
     const events: SseEvent[] = [];
     await generateCarousel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
-    expect(calls).toEqual(["prep", "tts", "bg", "render"]);
+    expect(calls).toEqual(["prep", "tts", "query", "bg", "render"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
       "preparing-script",
       "generating-voice",

@@ -44,6 +44,53 @@ export async function generateScript(
   return text;
 }
 
+export function buildBackgroundQueryPrompt(script: string): { system: string; user: string } {
+  const system =
+    "You pick stock-footage search queries for vertical background videos. " +
+    "Given a short voiceover script, reply with ONE English search query of 2-4 words " +
+    "describing visually matching footage (a concrete scene, not abstract ideas). " +
+    "Reply with ONLY the query — no quotes, no punctuation, no explanation.";
+  const user = `Script:\n${script}`;
+  return { system, user };
+}
+
+export function sanitizeBackgroundQuery(text: string): string {
+  const words = text
+    .toLowerCase()
+    .replace(/["'“”‘’.,!?]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.slice(0, 4).join(" ");
+}
+
+/** Derive a Pexels search query from the script. Returns "" on any failure —
+ *  the background step then falls back to the configured default query. */
+export async function deriveBackgroundQuery(
+  script: string,
+  deps: { apiKey: string; model: string },
+): Promise<string> {
+  if (!deps.apiKey) return "";
+  try {
+    const { system, user } = buildBackgroundQueryPrompt(script);
+    const client = new Anthropic({ apiKey: deps.apiKey });
+    const res = await client.messages.create({
+      model: deps.model,
+      max_tokens: 50,
+      system,
+      messages: [{ role: "user", content: user }],
+    });
+    const text = res.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim();
+    return sanitizeBackgroundQuery(text);
+  } catch (err) {
+    console.warn("[background] query derivation failed, using default query:", err);
+    return "";
+  }
+}
+
 export async function correctSpelling(
   text: string,
   deps: { apiKey: string; model: string },
