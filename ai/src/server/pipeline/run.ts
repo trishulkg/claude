@@ -31,7 +31,8 @@ export async function generateCarousel(
   const { mp3Path, words } = await deps.synthesizeVoice(script, outDir);
 
   emit({ type: "progress", step: "fetching-background", label: "Fetching a background clip…" });
-  const bgPath = await deps.getBackground(outDir);
+  const contextQuery = await deps.deriveBackgroundQuery(script);
+  const bgPath = await deps.getBackground(outDir, contextQuery);
 
   emit({ type: "progress", step: "rendering", label: "Rendering the video…" });
   const result = await deps.render({ id, outDir, bgPath, voicePath: mp3Path, words });

@@ -11,7 +11,7 @@ describe("buildRenderArgs", () => {
   const args = buildRenderArgs({
     bgPath: "bg.mp4",
     voicePath: "voice.mp3",
-    srtPath: "captions.srt",
+    subtitlePath: "captions.ass",
     durationSec: 12.34,
     outPath: "out.mp4",
   });
@@ -25,6 +25,10 @@ describe("buildRenderArgs", () => {
     const vf = args[args.indexOf("-vf") + 1];
     expect(vf).toContain("crop=1080:1920");
     expect(vf).toContain("subtitles=");
+  });
+  it("does not force_style — styling lives in the .ass file", () => {
+    const vf = args[args.indexOf("-vf") + 1];
+    expect(vf).not.toContain("force_style");
   });
   it("puts the output path last", () => {
     expect(args[args.length - 1]).toBe("out.mp4");
@@ -45,16 +49,16 @@ describe("parseHasSubtitlesFilter", () => {
   });
 });
 
-describe("buildRenderArgs with empty srtPath", () => {
+describe("buildRenderArgs with empty subtitlePath", () => {
   const args = buildRenderArgs({
     bgPath: "bg.mp4",
     voicePath: "voice.mp3",
-    srtPath: "",
+    subtitlePath: "",
     durationSec: 10,
     outPath: "out.mp4",
   });
 
-  it("omits subtitles= filter when srtPath is empty", () => {
+  it("omits subtitles= filter when subtitlePath is empty", () => {
     const vf = args[args.indexOf("-vf") + 1];
     expect(vf).not.toContain("subtitles=");
     expect(vf).toContain("crop=1080:1920");

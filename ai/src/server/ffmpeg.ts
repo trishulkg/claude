@@ -4,7 +4,7 @@ import { config } from "./config";
 export interface RenderArgs {
   bgPath: string;
   voicePath: string;
-  srtPath: string;
+  subtitlePath: string;
   durationSec: number;
   outPath: string;
 }
@@ -32,12 +32,9 @@ export async function hasSubtitlesFilter(): Promise<boolean> {
 }
 
 export function buildRenderArgs(a: RenderArgs): string[] {
-  const style =
-    "FontSize=18,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000," +
-    "BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=160";
   const base = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`;
-  const vf = a.srtPath
-    ? `${base},subtitles='${escapeSubtitlePath(a.srtPath)}':force_style='${style}'`
+  const vf = a.subtitlePath
+    ? `${base},subtitles='${escapeSubtitlePath(a.subtitlePath)}'`
     : base;
   return [
     "-y",

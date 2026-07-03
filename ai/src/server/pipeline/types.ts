@@ -42,6 +42,7 @@ export interface PipelineDeps {
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
   prepareScript(rawScript: string): Promise<string>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
-  getBackground(outDir: string): Promise<string>;
+  deriveBackgroundQuery(script: string): Promise<string>;
+  getBackground(outDir: string, contextQuery: string): Promise<string>;
   render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<CarouselResult>;
 }

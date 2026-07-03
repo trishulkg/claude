@@ -64,7 +64,10 @@ export async function getBackground(opts: {
   pexelsApiKey: string;
   pexelsQuery: string;
   destPath: string;
+  contextQuery?: string;
+  fetchBg?: typeof fetchPexelsBackground;
 }): Promise<string> {
+  const { fetchBg = fetchPexelsBackground } = opts;
   const local = listLocalBackgrounds(opts.localDir);
   if (local.length > 0) return pickRandom(local);
   if (!opts.pexelsApiKey) {
@@ -72,7 +75,18 @@ export async function getBackground(opts: {
       "No local backgrounds found and PEXELS_API_KEY is not set. Add a clip to assets/backgrounds/ or set PEXELS_API_KEY.",
     );
   }
-  return fetchPexelsBackground({
+  if (opts.contextQuery) {
+    try {
+      return await fetchBg({
+        apiKey: opts.pexelsApiKey,
+        query: opts.contextQuery,
+        destPath: opts.destPath,
+      });
+    } catch (err) {
+      console.warn(`[background] contextual query "${opts.contextQuery}" failed, falling back:`, err);
+    }
+  }
+  return fetchBg({
     apiKey: opts.pexelsApiKey,
     query: opts.pexelsQuery,
     destPath: opts.destPath,

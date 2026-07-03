@@ -1,6 +1,6 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { buildSrt } from "../captions";
+import { buildAss } from "../captions";
 import { buildRenderArgs, hasSubtitlesFilter, probeDurationSec, runFfmpeg } from "../ffmpeg";
 import type { CarouselResult, Word } from "./types";
 
@@ -11,11 +11,11 @@ export async function renderCarousel(input: {
   voicePath: string;
   words: Word[];
 }): Promise<CarouselResult> {
-  let srtPath = "";
+  let subtitlePath = "";
   if (input.words.length > 0) {
     if (await hasSubtitlesFilter()) {
-      srtPath = path.join(input.outDir, "captions.srt");
-      await fsp.writeFile(srtPath, buildSrt(input.words), "utf8");
+      subtitlePath = path.join(input.outDir, "captions.ass");
+      await fsp.writeFile(subtitlePath, buildAss(input.words), "utf8");
     } else {
       console.warn(
         "[render] this ffmpeg has no 'subtitles' filter (libass missing) — rendering without burned-in captions. " +
@@ -26,7 +26,7 @@ export async function renderCarousel(input: {
   const durationSec = await probeDurationSec(input.voicePath);
   const outPath = path.join(input.outDir, "carousel.mp4");
   await runFfmpeg(
-    buildRenderArgs({ bgPath: input.bgPath, voicePath: input.voicePath, srtPath, durationSec, outPath }),
+    buildRenderArgs({ bgPath: input.bgPath, voicePath: input.voicePath, subtitlePath, durationSec, outPath }),
   );
   return { id: input.id, url: `/output/${input.id}/carousel.mp4` };
 }

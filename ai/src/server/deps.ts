@@ -1,7 +1,7 @@
 import path from "node:path";
 import { config } from "./config";
 import { scrapeHashtag } from "./pipeline/scrape";
-import { generateScript, prepareScript } from "./pipeline/script";
+import { deriveBackgroundQuery, generateScript, prepareScript } from "./pipeline/script";
 import { synthesizeVoice } from "./pipeline/tts";
 import { getBackground } from "./pipeline/background";
 import { renderCarousel } from "./pipeline/render";
@@ -28,13 +28,17 @@ export function buildDeps(): PipelineDeps {
       });
     },
 
-    getBackground(outDir) {
+    deriveBackgroundQuery: (script) =>
+      deriveBackgroundQuery(script, { apiKey: config.anthropicApiKey, model: config.anthropicModel }),
+
+    getBackground(outDir, contextQuery) {
       const destPath = path.join(outDir, "bg.mp4");
       return getBackground({
         localDir: config.backgroundsDir,
         pexelsApiKey: config.pexelsApiKey,
         pexelsQuery: config.pexelsQuery,
         destPath,
+        contextQuery,
       });
     },
 
