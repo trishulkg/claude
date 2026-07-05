@@ -13,4 +13,6 @@ export const config = {
   pexelsQuery: process.env.PEXELS_QUERY ?? "satisfying",
   ffmpegPath: process.env.FFMPEG_PATH ?? "ffmpeg",
   ffprobePath: process.env.FFPROBE_PATH ?? "ffprobe",
+  outputS3Bucket: process.env.OUTPUT_S3_BUCKET ?? "",
+  outputS3Prefix: process.env.OUTPUT_S3_PREFIX ?? "ai-carousel-generator",
 };

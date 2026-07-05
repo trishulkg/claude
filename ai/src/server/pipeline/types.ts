@@ -28,6 +28,7 @@ export type ProgressStep =
   | "generating-voice"
   | "fetching-background"
   | "rendering"
+  | "uploading"
   | "done";
 
 export type SseEvent =
@@ -45,4 +46,5 @@ export interface PipelineDeps {
   deriveBackgroundQuery(script: string): Promise<string>;
   getBackground(outDir: string, contextQuery: string): Promise<string>;
   render(input: { id: string; outDir: string; bgPath: string; voicePath: string; words: Word[] }): Promise<CarouselResult>;
+  uploadOutput(filePath: string, id: string): Promise<string>;
 }

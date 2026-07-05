@@ -37,6 +37,11 @@ export async function generateCarousel(
   emit({ type: "progress", step: "rendering", label: "Rendering the video…" });
   const result = await deps.render({ id, outDir, bgPath, voicePath: mp3Path, words });
 
-  emit({ type: "done", url: result.url });
-  return result;
+  emit({ type: "progress", step: "uploading", label: "Uploading the video…" });
+  const localVideoPath = path.join(outDir, "carousel.mp4");
+  const finalUrl = await deps.uploadOutput(localVideoPath, id);
+  const finalResult = { ...result, url: finalUrl };
+
+  emit({ type: "done", url: finalResult.url });
+  return finalResult;
 }
