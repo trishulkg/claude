@@ -7,6 +7,7 @@ import { assertFfmpegAvailable } from "./ffmpeg";
 import { buildDeps } from "./deps";
 import { generateCarousel } from "./pipeline/run";
 import type { SseEvent } from "./pipeline/types";
+import { checkAccessCode, sessionCookieHeader, isAuthenticated } from "./auth";
 
 async function main() {
   await assertFfmpegAvailable();
@@ -19,7 +20,26 @@ async function main() {
     res.json({ ok: true });
   });
 
+  app.post("/api/login", (req, res) => {
+    const body = req.body as Partial<{ code: string }>;
+    if (!checkAccessCode(body.code)) {
+      res.status(401).json({ ok: false });
+      return;
+    }
+    res.setHeader("Set-Cookie", sessionCookieHeader());
+    res.json({ ok: true });
+  });
+
+  app.get("/api/session", (req, res) => {
+    res.json({ authenticated: isAuthenticated(req.headers.cookie) });
+  });
+
   app.post("/api/generate", async (req, res) => {
+    if (!isAuthenticated(req.headers.cookie)) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+
     const body = req.body as Partial<{ mode: string; text: string }>;
 
     res.setHeader("Content-Type", "text/event-stream");

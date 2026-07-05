@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Mode = "hashtag" | "script";
 interface Line {
@@ -6,7 +6,50 @@ interface Line {
   label: string;
 }
 
-export default function App() {
+function LoginGate({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    if (!code || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (res.ok) onAuthenticated();
+      else setError("Incorrect code.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main style={{ maxWidth: 320, margin: "120px auto", fontFamily: "system-ui", padding: "0 16px" }}>
+      <h1 style={{ fontSize: 20 }}>Enter access code</h1>
+      <input
+        type="password"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && submit()}
+        style={{ width: "100%", padding: 8, fontSize: 16, boxSizing: "border-box" }}
+        autoFocus
+      />
+      <button onClick={submit} disabled={busy} style={{ marginTop: 12, padding: "10px 20px", fontSize: 16 }}>
+        {busy ? "Checking…" : "Enter"}
+      </button>
+      {error && <p style={{ color: "crimson", marginTop: 16 }}>⚠ {error}</p>}
+    </main>
+  );
+}
+
+function Generator() {
   const [mode, setMode] = useState<Mode>("hashtag");
   const [text, setText] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -100,4 +143,19 @@ export default function App() {
       )}
     </main>
   );
+}
+
+export default function App() {
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/api/session")
+      .then((r) => r.json())
+      .then((d) => setAuthenticated(!!d.authenticated))
+      .catch(() => setAuthenticated(false));
+  }, []);
+
+  if (authenticated === null) return null;
+  if (!authenticated) return <LoginGate onAuthenticated={() => setAuthenticated(true)} />;
+  return <Generator />;
 }
