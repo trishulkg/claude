@@ -5,6 +5,7 @@ import { deriveBackgroundQuery, generateScript, prepareScript } from "./pipeline
 import { synthesizeVoice } from "./pipeline/tts";
 import { getBackground } from "./pipeline/background";
 import { renderCarousel } from "./pipeline/render";
+import { uploadOutput } from "./pipeline/upload";
 import type { PipelineDeps } from "./pipeline/types";
 
 export function buildDeps(): PipelineDeps {
@@ -44,6 +45,16 @@ export function buildDeps(): PipelineDeps {
 
     render(input) {
       return renderCarousel(input);
+    },
+
+    async uploadOutput(filePath, id) {
+      if (!config.outputS3Bucket) {
+        return `/output/${id}/carousel.mp4`;
+      }
+      return uploadOutput(filePath, `${id}/carousel.mp4`, {
+        bucket: config.outputS3Bucket,
+        prefix: config.outputS3Prefix,
+      });
     },
   };
 }

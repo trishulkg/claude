@@ -36,6 +36,10 @@ function fakeDeps(calls: string[], bgQueries: string[] = []): PipelineDeps {
       calls.push("render");
       return { id, url: `/output/${id}/carousel.mp4` };
     },
+    async uploadOutput(_filePath, id) {
+      calls.push("upload");
+      return `https://example-bucket.s3.amazonaws.com/${id}/carousel.mp4?signed=1`;
+    },
   };
 }
 
@@ -46,7 +50,7 @@ describe("generateCarousel", () => {
     const events: SseEvent[] = [];
     const result = await generateCarousel({ mode: "hashtag", text: "#fitness" }, fakeDeps(calls, bgQueries), (e) => events.push(e), outRoot);
 
-    expect(calls).toEqual(["scrape", "script", "tts", "query", "bg", "render"]);
+    expect(calls).toEqual(["scrape", "script", "tts", "query", "bg", "render", "upload"]);
     expect(bgQueries).toEqual(["query for generated script"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
       "scraping",
@@ -54,6 +58,7 @@ describe("generateCarousel", () => {
       "generating-voice",
       "fetching-background",
       "rendering",
+      "uploading",
       "done",
     ]);
     expect(result.url).toContain("/carousel.mp4");
@@ -64,12 +69,13 @@ describe("generateCarousel", () => {
     const events: SseEvent[] = [];
     await generateCarousel({ mode: "script", text: "my own script" }, fakeDeps(calls), (e) => events.push(e), outRoot);
 
-    expect(calls).toEqual(["prep", "tts", "query", "bg", "render"]);
+    expect(calls).toEqual(["prep", "tts", "query", "bg", "render", "upload"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
       "preparing-script",
       "generating-voice",
       "fetching-background",
       "rendering",
+      "uploading",
       "done",
     ]);
   });
