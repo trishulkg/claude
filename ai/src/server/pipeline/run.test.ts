@@ -19,6 +19,10 @@ function fakeDeps(calls: string[], bgQueries: string[] = []): PipelineDeps {
       return "generated script";
     },
     async prepareScript() { calls.push("prep"); return "prepared script"; },
+    async getRedditJoke() {
+      calls.push("reddit");
+      return { text: "why did the chicken cross the road to the morgue", subreddit: "darkjokes", permalink: "/r/darkjokes/1" };
+    },
     async synthesizeVoice() {
       calls.push("tts");
       return { mp3Path: "voice.mp3", words: [{ text: "hi", start: 0, end: 1 }] };
@@ -71,6 +75,23 @@ describe("generateCarousel", () => {
 
     expect(calls).toEqual(["prep", "tts", "query", "bg", "render", "upload"]);
     expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
+      "preparing-script",
+      "generating-voice",
+      "fetching-background",
+      "rendering",
+      "uploading",
+      "done",
+    ]);
+  });
+
+  it("reddit mode fetches a joke and prepares it as the script", async () => {
+    const calls: string[] = [];
+    const events: SseEvent[] = [];
+    await generateCarousel({ mode: "reddit", text: "" }, fakeDeps(calls), (e) => events.push(e), outRoot);
+
+    expect(calls).toEqual(["reddit", "prep", "tts", "query", "bg", "render", "upload"]);
+    expect(events.map((e) => (e.type === "progress" ? e.step : e.type))).toEqual([
+      "fetching-jokes",
       "preparing-script",
       "generating-voice",
       "fetching-background",

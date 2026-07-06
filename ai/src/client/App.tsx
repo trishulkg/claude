@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-type Mode = "hashtag" | "script";
+type Mode = "hashtag" | "script" | "reddit";
 interface Line {
   step: string;
   label: string;
@@ -58,7 +58,7 @@ function Generator() {
   const [busy, setBusy] = useState(false);
 
   async function generate() {
-    if (!text.trim() || busy) return;
+    if ((mode !== "reddit" && !text.trim()) || busy) return;
     setBusy(true);
     setLines([]);
     setError(null);
@@ -109,15 +109,24 @@ function Generator() {
         <label>
           <input type="radio" checked={mode === "script"} onChange={() => setMode("script")} /> Script
         </label>
+        <label>
+          <input type="radio" checked={mode === "reddit"} onChange={() => setMode("reddit")} /> Reddit
+        </label>
       </div>
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={mode === "hashtag" ? "#fitness" : "Paste your 35–45 word script…"}
-        rows={mode === "hashtag" ? 1 : 5}
-        style={{ width: "100%", padding: 8, fontSize: 16, boxSizing: "border-box" }}
-      />
+      {mode === "reddit" ? (
+        <p style={{ color: "#555" }}>
+          Picks a random top-upvoted dark joke posted in the last 6 hours across the top dark-joke subreddits.
+        </p>
+      ) : (
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={mode === "hashtag" ? "#fitness" : "Paste your 35–45 word script…"}
+          rows={mode === "hashtag" ? 1 : 5}
+          style={{ width: "100%", padding: 8, fontSize: 16, boxSizing: "border-box" }}
+        />
+      )}
 
       <button onClick={generate} disabled={busy} style={{ marginTop: 12, padding: "10px 20px", fontSize: 16 }}>
         {busy ? "Generating…" : "Generate"}

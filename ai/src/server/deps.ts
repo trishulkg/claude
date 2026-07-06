@@ -1,6 +1,7 @@
 import path from "node:path";
 import { config } from "./config";
 import { scrapeHashtag } from "./pipeline/scrape";
+import { getRedditJoke } from "./pipeline/reddit";
 import { deriveBackgroundQuery, generateScript, prepareScript } from "./pipeline/script";
 import { synthesizeVoice } from "./pipeline/tts";
 import { getBackground } from "./pipeline/background";
@@ -19,6 +20,15 @@ export function buildDeps(): PipelineDeps {
     },
 
     prepareScript: (raw) => prepareScript(raw, { apiKey: config.anthropicApiKey, model: config.anthropicModel }),
+
+    getRedditJoke() {
+      return getRedditJoke({
+        clientId: config.redditClientId,
+        clientSecret: config.redditClientSecret,
+        userAgent: config.redditUserAgent,
+        subreddits: config.darkJokeSubreddits,
+      });
+    },
 
     synthesizeVoice(script, outDir) {
       const mp3Path = path.join(outDir, "voice.mp3");
