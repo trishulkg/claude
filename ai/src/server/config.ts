@@ -7,6 +7,12 @@ export const config = {
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
   anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-opus-4-8",
   apifyToken: process.env.APIFY_TOKEN ?? "",
+  redditClientId: process.env.REDDIT_CLIENT_ID ?? "",
+  redditClientSecret: process.env.REDDIT_CLIENT_SECRET ?? "",
+  redditUserAgent: process.env.REDDIT_USER_AGENT ?? "web:ai-carousel-generator:v1.0 (by /u/dark_joke_bot)",
+  darkJokeSubreddits: process.env.DARK_JOKE_SUBREDDITS
+    ? process.env.DARK_JOKE_SUBREDDITS.split(",").map((s) => s.trim()).filter(Boolean)
+    : undefined,
   elevenLabsApiKey: process.env.ELEVENLABS_API_KEY ?? "",
   elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID ?? "",
   pexelsApiKey: process.env.PEXELS_API_KEY ?? "",

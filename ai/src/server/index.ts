@@ -50,9 +50,11 @@ async function main() {
     const emit = (e: SseEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
     try {
-      if (body.mode !== "hashtag" && body.mode !== "script") throw new Error("Invalid mode.");
-      if (typeof body.text !== "string") throw new Error("Missing text.");
-      await generateCarousel({ mode: body.mode, text: body.text }, buildDeps(), emit, config.outputDir);
+      if (body.mode !== "hashtag" && body.mode !== "script" && body.mode !== "reddit") {
+        throw new Error("Invalid mode.");
+      }
+      if (body.mode !== "reddit" && typeof body.text !== "string") throw new Error("Missing text.");
+      await generateCarousel({ mode: body.mode, text: body.text ?? "" }, buildDeps(), emit, config.outputDir);
     } catch (err) {
       emit({ type: "error", step: "pipeline", error: err instanceof Error ? err.message : String(err) });
     } finally {

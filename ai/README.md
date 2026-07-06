@@ -1,7 +1,8 @@
 # AI Carousel Generator
 
-Turn a hashtag or a script into a 10–15 s vertical carousel: Indian-male voiceover,
-random background, burned-in captions. Runs locally as a single app.
+Turn a hashtag, a script, or a random dark joke pulled from Reddit into a 10–15 s
+vertical carousel: Indian-male voiceover, random background, burned-in captions.
+Runs locally as a single app.
 
 ## Prerequisites
 
@@ -24,7 +25,11 @@ Keys (`.env`):
 | `ELEVENLABS_API_KEY` | yes | elevenlabs.io |
 | `ELEVENLABS_VOICE_ID` | yes | an Indian-male voice id from your ElevenLabs voices |
 | `APIFY_TOKEN` | hashtag mode | console.apify.com (actor: `apify/instagram-hashtag-scraper`) |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | reddit mode | reddit.com/prefs/apps — create a "script" app |
 | `PEXELS_API_KEY` | optional | pexels.com/api — auto-fetches backgrounds |
+
+Reddit mode picks a random top-upvoted post (last 6h) from a curated list of
+dark-joke subreddits (override with `DARK_JOKE_SUBREDDITS`, comma-separated).
 
 Backgrounds: either set `PEXELS_API_KEY`, or drop one or more vertical clips
 into `assets/backgrounds/` (local clips take priority).
@@ -35,7 +40,8 @@ into `assets/backgrounds/` (local clips take priority).
 npm run dev      # http://localhost:5174  (UI + API on one port)
 ```
 
-Pick **Hashtag** or **Script**, enter text, click Generate, then download the result.
+Pick **Hashtag**, **Script**, or **Reddit**, enter text (not needed for Reddit),
+click Generate, then download the result.
 
 ## Script directives & spelling (Script mode)
 

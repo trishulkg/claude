@@ -1,4 +1,4 @@
-export type Mode = "hashtag" | "script";
+export type Mode = "hashtag" | "script" | "reddit";
 
 export interface GenerateInput {
   mode: Mode;
@@ -24,6 +24,7 @@ export interface CarouselResult {
 export type ProgressStep =
   | "scraping"
   | "writing-script"
+  | "fetching-jokes"
   | "preparing-script"
   | "generating-voice"
   | "fetching-background"
@@ -42,6 +43,7 @@ export interface PipelineDeps {
   scrape(hashtag: string): Promise<ScrapedCarousel[]>;
   generateScript(input: { topic: string; trendContext?: string[] }): Promise<string>;
   prepareScript(rawScript: string): Promise<string>;
+  getRedditJoke(): Promise<{ text: string; subreddit: string; permalink: string }>;
   synthesizeVoice(script: string, outDir: string): Promise<{ mp3Path: string; words: Word[] }>;
   deriveBackgroundQuery(script: string): Promise<string>;
   getBackground(outDir: string, contextQuery: string): Promise<string>;

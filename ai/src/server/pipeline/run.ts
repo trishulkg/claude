@@ -21,6 +21,12 @@ export async function generateCarousel(
     const carousels = await deps.scrape(hashtag);
     emit({ type: "progress", step: "writing-script", label: "Writing the script with Claude…" });
     script = await deps.generateScript({ topic: hashtag, trendContext: carousels.map((r) => r.caption) });
+  } else if (input.mode === "reddit") {
+    emit({ type: "progress", step: "fetching-jokes", label: "Finding a dark joke on Reddit…" });
+    const joke = await deps.getRedditJoke();
+    const raw = validateScript(joke.text);
+    emit({ type: "progress", step: "preparing-script", label: "Fixing spelling & applying instructions…" });
+    script = await deps.prepareScript(raw);
   } else {
     const raw = validateScript(input.text);
     emit({ type: "progress", step: "preparing-script", label: "Fixing spelling & applying instructions…" });
