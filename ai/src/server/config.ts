@@ -21,4 +21,6 @@ export const config = {
   ffprobePath: process.env.FFPROBE_PATH ?? "ffprobe",
   outputS3Bucket: process.env.OUTPUT_S3_BUCKET ?? "",
   outputS3Prefix: process.env.OUTPUT_S3_PREFIX ?? "ai-carousel-generator",
+  igUserId: process.env.IG_USER_ID ?? "",
+  igAccessToken: process.env.IG_ACCESS_TOKEN ?? "",
 };

@@ -30,11 +30,14 @@ export type ProgressStep =
   | "fetching-background"
   | "rendering"
   | "uploading"
+  | "exposing"
+  | "publishing-instagram"
   | "done";
 
 export type SseEvent =
   | { type: "progress"; step: ProgressStep; label: string }
-  | { type: "done"; url: string }
+  | { type: "done"; id: string; url: string }
+  | { type: "published"; mediaId: string }
   | { type: "error"; step: string; error: string };
 
 export type Emit = (e: SseEvent) => void;

@@ -91,11 +91,12 @@ export async function deriveBackgroundQuery(
   }
 }
 
+/** Skips spell-correction (returns the text unchanged) when ANTHROPIC_API_KEY is not set. */
 export async function correctSpelling(
   text: string,
   deps: { apiKey: string; model: string },
 ): Promise<string> {
-  if (!deps.apiKey) throw new Error("ANTHROPIC_API_KEY is not set.");
+  if (!deps.apiKey) return text;
   const system =
     "You are a copy editor for short voiceover scripts. " +
     "Fix ONLY clear spelling and typo mistakes. " +

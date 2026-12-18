@@ -48,6 +48,6 @@ export async function generateCarousel(
   const finalUrl = await deps.uploadOutput(localVideoPath, id);
   const finalResult = { ...result, url: finalUrl };
 
-  emit({ type: "done", url: finalResult.url });
+  emit({ type: "done", id, url: finalResult.url });
   return finalResult;
 }
